@@ -91,7 +91,7 @@ class Graph:
                             visited.add(other)
                             next_frontier.append(other)
             frontier = next_frontier
-        return list(visited), sorted(edges)
+        return sorted(visited), sorted(edges)
 
     def evidence_sections(self, edge_idxs: list[int]) -> list[str]:
         keys = {(self.edges[i].doc, self.edges[i].section) for i in edge_idxs}
