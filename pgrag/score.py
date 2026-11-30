@@ -32,10 +32,10 @@ def score_answer(question: dict, answer: dict, synonyms) -> dict:
         "type": question["type"],
         "points_hit": sum(hits),
         "points_total": len(hits),
-        "hit_rate": sum(hits) / len(hits),
+        "hit_rate": round(sum(hits) / len(hits), 6),
         "complete": all(hits),
-        "citation_precision": precision,
-        "citation_recall": recall,
+        "citation_precision": round(precision, 6) if precision is not None else None,
+        "citation_recall": round(recall, 6) if recall is not None else None,
         "refused": bool(answer.get("refused")),
     }
 
@@ -47,7 +47,7 @@ def evidence_metrics(question: dict, context: dict) -> tuple[float | None, float
     got = {normalize(c) for c in context.get("citations", [])}
     recall = len(got & gold) / len(gold)
     precision = len(got & gold) / len(got) if got else 0.0
-    return recall, precision
+    return round(recall, 6), round(precision, 6)
 
 
 def aggregate(rows: list[dict], context_chars: dict[str, int]) -> dict:
@@ -63,13 +63,15 @@ def aggregate(rows: list[dict], context_chars: dict[str, int]) -> dict:
         chars = [context_chars[r["qid"]] for r in subset if r["qid"] in context_chars]
         return {
             "questions": len(subset),
-            "point_hit_rate": mean(r["hit_rate"] for r in subset),
-            "complete_rate": mean(1.0 if r["complete"] else 0.0 for r in subset),
-            "citation_precision": mean(precisions) if precisions else None,
-            "citation_recall": mean(recalls) if recalls else None,
-            "evidence_recall": mean(evidence_recalls) if evidence_recalls else None,
-            "evidence_precision": mean(evidence_precisions) if evidence_precisions else None,
-            "avg_context_tokens": mean(chars) / 3 if chars else 0.0,
+            "point_hit_rate": round(mean(r["hit_rate"] for r in subset), 6),
+            "complete_rate": round(mean(1.0 if r["complete"] else 0.0 for r in subset), 6),
+            "citation_precision": round(mean(precisions), 6) if precisions else None,
+            "citation_recall": round(mean(recalls), 6) if recalls else None,
+            "evidence_recall": round(mean(evidence_recalls), 6) if evidence_recalls else None,
+            "evidence_precision": round(mean(evidence_precisions), 6)
+            if evidence_precisions
+            else None,
+            "avg_context_tokens": round(mean(chars) / 3, 1) if chars else 0.0,
         }
 
     by_type = {}
