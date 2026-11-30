@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Rebuild deterministic artifacts
+        run: |
+          python -m pgrag.cli build
+          python -m pgrag.cli contexts
+      - name: Check committed artifacts are reproducible
+        run: git diff --exit-code data/ eval/contexts/
+      - name: Score
+        run: python -m pgrag.cli score
+      - name: Check results are reproducible
+        run: git diff --exit-code reports/
+      - name: Test
+        run: pytest -q
